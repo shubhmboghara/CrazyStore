@@ -14,6 +14,7 @@ create table apps (
   badge text,
   "logoUrl" text,
   "bannerUrl" text,
+  "promoVideoUrl" text,
   "githubUrl" text,
   "techStack" jsonb,
   "downloadUrl" text,

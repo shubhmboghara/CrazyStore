@@ -2,6 +2,8 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Smartphone } from 'lucide-react';
+import { PromoVideoCard } from '@/components/PromoVideoCard';
+import { getPromoVideoInfo } from '@/lib/appUtils';
 
 interface ScreenshotItem {
   id: string;
@@ -14,6 +16,10 @@ interface ScreenshotItem {
 interface ScreenshotsSimpleGalleryProps {
   screenshots: ScreenshotItem[];
   onOpenLightbox: (idx: number) => void;
+  promoVideoUrl?: string;
+  appName?: string;
+  bannerUrl?: string;
+  onOpenPromoModal?: () => void;
 }
 
 function SimpleScreenshotCard({
@@ -123,11 +129,17 @@ function SimpleScreenshotCard({
 export function ScreenshotsSimpleGallery({
   screenshots,
   onOpenLightbox,
+  promoVideoUrl,
+  appName = 'App',
+  bannerUrl,
+  onOpenPromoModal,
 }: ScreenshotsSimpleGalleryProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const hasPromoVideo = getPromoVideoInfo(promoVideoUrl).type !== 'none';
+  const totalItems = (hasPromoVideo ? 1 : 0) + screenshots.length;
 
   const checkScroll = () => {
     if (!scrollContainerRef.current) return;
@@ -140,7 +152,7 @@ export function ScreenshotsSimpleGallery({
     checkScroll();
     window.addEventListener('resize', checkScroll);
     return () => window.removeEventListener('resize', checkScroll);
-  }, [screenshots]);
+  }, [screenshots, promoVideoUrl]);
 
   const scrollToIndex = (idx: number) => {
     if (!scrollContainerRef.current) return;
@@ -160,14 +172,14 @@ export function ScreenshotsSimpleGallery({
     const scrollLeft = container.scrollLeft;
     const cardWidth = container.children[0]?.clientWidth || 240;
     const newIdx = Math.round(scrollLeft / cardWidth);
-    if (newIdx >= 0 && newIdx < screenshots.length && newIdx !== activeIdx) {
+    if (newIdx >= 0 && newIdx < totalItems && newIdx !== activeIdx) {
       setActiveIdx(newIdx);
     }
   };
 
   return (
     <div className="w-full relative flex flex-col gap-2">
-      {/* Scrollable Screenshots Strip */}
+      {/* Scrollable Screenshots & Promo Video Strip */}
       <div className="relative group/carousel">
         {/* Left Arrow Button (visible only when left scroll is possible) */}
         {canScrollLeft && (
@@ -175,8 +187,8 @@ export function ScreenshotsSimpleGallery({
             type="button"
             onClick={() => scrollToIndex(Math.max(0, activeIdx - 1))}
             className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-zinc-950/90 hover:bg-purple-600 text-white backdrop-blur-md border border-zinc-700/80 transition-all shadow-2xl hover:scale-110 active:scale-95 cursor-pointer"
-            aria-label="Previous screenshot"
-            title="Previous screenshot"
+            aria-label="Previous media item"
+            title="Previous media item"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -186,22 +198,32 @@ export function ScreenshotsSimpleGallery({
         {canScrollRight && (
           <button
             type="button"
-            onClick={() => scrollToIndex(Math.min(screenshots.length - 1, activeIdx + 1))}
+            onClick={() => scrollToIndex(Math.min(totalItems - 1, activeIdx + 1))}
             className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-zinc-950/90 hover:bg-purple-600 text-white backdrop-blur-md border border-zinc-700/80 transition-all shadow-2xl hover:scale-110 active:scale-95 cursor-pointer"
-            aria-label="Next screenshot"
-            title="Next screenshot"
+            aria-label="Next media item"
+            title="Next media item"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
         )}
 
-        {/* Horizontal Scroll Track - Centered when content fits, scrollable when overflowing */}
+        {/* Horizontal Scroll Track */}
         <div
           ref={scrollContainerRef}
           onScroll={handleScroll}
-          className="flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory py-2 px-1 sm:px-3 hide-scrollbar [scrollbar-width:none] touch-pan-x justify-start md:justify-center"
+          className={`flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory py-2 px-1 sm:px-3 hide-scrollbar [scrollbar-width:none] touch-pan-x ${
+            hasPromoVideo ? 'justify-start' : 'justify-start md:justify-center'
+          }`}
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
+          {hasPromoVideo && (
+            <PromoVideoCard
+              promoVideoUrl={promoVideoUrl}
+              appName={appName}
+              bannerUrl={bannerUrl}
+              onOpenCinemaModal={() => onOpenPromoModal?.()}
+            />
+          )}
           {screenshots.map((s, idx) => (
             <SimpleScreenshotCard
               key={s.id || idx}
@@ -215,9 +237,9 @@ export function ScreenshotsSimpleGallery({
       </div>
 
       {/* Clean Minimal Pagination Dots (only when overflowing) */}
-      {screenshots.length > 1 && (canScrollLeft || canScrollRight) && (
+      {totalItems > 1 && (canScrollLeft || canScrollRight) && (
         <div className="flex sm:hidden items-center justify-center gap-1.5 pt-1">
-          {screenshots.map((_, idx) => (
+          {Array.from({ length: totalItems }).map((_, idx) => (
             <button
               key={idx}
               type="button"
@@ -227,7 +249,7 @@ export function ScreenshotsSimpleGallery({
                   ? 'w-5 h-1.5 bg-gradient-to-r from-purple-500 to-indigo-500 shadow-sm shadow-purple-500/50'
                   : 'w-1.5 h-1.5 bg-zinc-700 hover:bg-zinc-500'
               }`}
-              aria-label={`Jump to screenshot ${idx + 1}`}
+              aria-label={`Jump to media item ${idx + 1}`}
             />
           ))}
         </div>

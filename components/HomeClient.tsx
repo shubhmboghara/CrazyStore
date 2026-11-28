@@ -886,6 +886,11 @@ export function HomeClient({
                             <FaGithub className="w-2.5 h-2.5" /> FOSS
                           </span>
                         )}
+                        {app.promoVideoUrl && app.promoVideoUrl.trim() !== '' && (
+                          <span className="px-2 py-0.5 rounded-md bg-indigo-950/70 text-indigo-300 border border-indigo-800/40 text-[10px] font-bold flex items-center gap-1">
+                            <Play className="w-2.5 h-2.5 fill-current" /> Promo Video
+                          </span>
+                        )}
                       </div>
 
                       <h3 className="text-xl font-black mb-2 text-zinc-100 group-hover:text-purple-400 transition-colors">

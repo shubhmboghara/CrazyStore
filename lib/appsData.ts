@@ -47,6 +47,7 @@ export interface AndroidApp {
   isCustom?: boolean;
   logoUrl?: string;
   bannerUrl?: string;
+  promoVideoUrl?: string;
   githubUrl?: string;
   description?: string;
   

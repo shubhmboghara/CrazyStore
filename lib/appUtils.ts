@@ -239,6 +239,7 @@ export function normalizeAppRecord(dbApp: any): any {
     badge: dbApp.badge || 'Kotlin + Compose',
     logoUrl: resolvedLogo,
     bannerUrl: dbApp.bannerUrl || dbApp.banner_url || dbApp.bannerurl || '',
+    promoVideoUrl: (dbApp.promoVideoUrl || dbApp.promo_video_url || dbApp.promovideourl || '').trim(),
     githubUrl: dbApp.githubUrl || dbApp.github_url || dbApp.githuburl || '',
     downloadUrl: formatDownloadUrl(downloadUrl),
     shortDescription,
@@ -287,6 +288,7 @@ export function mergeAppWithDefaults(baseApp?: AndroidApp | null, rawDbApp?: any
     // Non-empty string fallbacks
     logoUrl: (normDb.logoUrl && normDb.logoUrl.trim() !== '') ? normDb.logoUrl : (baseApp.logoUrl || 'https://ik.imagekit.io/shubhambogharadev/android-apps/AppLogo_aQ35OykOj.svg'),
     bannerUrl: (normDb.bannerUrl && normDb.bannerUrl.trim() !== '') ? normDb.bannerUrl : (baseApp.bannerUrl || ''),
+    promoVideoUrl: (normDb.promoVideoUrl && normDb.promoVideoUrl.trim() !== '') ? normDb.promoVideoUrl : (baseApp.promoVideoUrl || ''),
     tagline: (normDb.tagline && normDb.tagline.trim() !== '') ? normDb.tagline : (baseApp.tagline || ''),
     shortDescription: (normDb.shortDescription && normDb.shortDescription.trim() !== '') ? normDb.shortDescription : (baseApp.shortDescription || ''),
     downloadUrl: normDb.downloadUrl ? formatDownloadUrl(normDb.downloadUrl) : (baseApp.downloadUrl || ''),
@@ -295,5 +297,66 @@ export function mergeAppWithDefaults(baseApp?: AndroidApp | null, rawDbApp?: any
     size: (normDb.size && normDb.size.trim() !== '') ? normDb.size : (baseApp.size || '46MB'),
     updatedAt: (normDb.updatedAt && normDb.updatedAt.trim() !== '') ? normDb.updatedAt : (baseApp.updatedAt || 'September 2026'),
     isCustom: true,
+  };
+}
+
+export interface PromoVideoInfo {
+  type: 'direct' | 'youtube' | 'none';
+  src: string;
+  embedUrl?: string;
+  thumbnailUrl?: string;
+}
+
+/**
+ * Safely parses and classifies an app's promotional video URL.
+ * Supports direct video files (ImageKit, MP4, WebM, MOV) and YouTube links,
+ * while rejecting unsafe URL schemes such as javascript: or data:.
+ */
+export function getPromoVideoInfo(rawUrl?: string | null): PromoVideoInfo {
+  if (!rawUrl || typeof rawUrl !== 'string') {
+    return { type: 'none', src: '' };
+  }
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return { type: 'none', src: '' };
+  }
+
+  // Allow relative paths starting with '/' (not '//') or http(s) URLs only
+  const isRelative = trimmed.startsWith('/') && !trimmed.startsWith('//');
+  if (!isRelative) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        return { type: 'none', src: '' };
+      }
+
+      const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+      let youtubeId = '';
+      if (host === 'youtu.be') {
+        youtubeId = parsed.pathname.split('/').filter(Boolean)[0] || '';
+      } else if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+        if (parsed.pathname === '/watch') {
+          youtubeId = parsed.searchParams.get('v') || '';
+        } else if (parsed.pathname.startsWith('/shorts/') || parsed.pathname.startsWith('/embed/')) {
+          youtubeId = parsed.pathname.split('/').filter(Boolean)[1] || '';
+        }
+      }
+
+      if (youtubeId && /^[a-zA-Z0-9_-]{6,20}$/.test(youtubeId)) {
+        return {
+          type: 'youtube',
+          src: trimmed,
+          embedUrl: `https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0`,
+          thumbnailUrl: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+        };
+      }
+    } catch {
+      return { type: 'none', src: '' };
+    }
+  }
+
+  return {
+    type: 'direct',
+    src: trimmed,
   };
 }

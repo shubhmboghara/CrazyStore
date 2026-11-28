@@ -1,8 +1,18 @@
 import ImageKit from "imagekit";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024; // 100 MB
+const ALLOWED_VIDEO_TYPES = new Set([
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+  "video/x-m4v",
+  "video/ogg",
+]);
 
 function getImageKitInstance() {
   if (!process.env.IMAGEKIT_PUBLIC_KEY || !process.env.IMAGEKIT_PRIVATE_KEY || !process.env.IMAGEKIT_URL_ENDPOINT) {
@@ -12,6 +22,36 @@ function getImageKitInstance() {
     publicKey: process.env.IMAGEKIT_PUBLIC_KEY,
     privateKey: process.env.IMAGEKIT_PRIVATE_KEY,
     urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT,
+  });
+}
+
+function isAuthorizedAdmin(req: NextRequest): boolean {
+  const adminKey = req.headers.get("x-admin-key");
+  const expectedPasscode = process.env.ADMIN_PASSCODE || "Kf$W8Dx0UaSf0shubham@93";
+  return Boolean(adminKey && expectedPasscode && adminKey === expectedPasscode);
+}
+
+/**
+ * Returns signed ImageKit authentication parameters for direct client-side uploads.
+ * This allows large promotional videos (>4.5MB) to upload directly to ImageKit
+ * without hitting serverless function payload limits.
+ */
+export async function GET(req: NextRequest) {
+  if (!isAuthorizedAdmin(req)) {
+    return NextResponse.json({ error: "Unauthorized: Invalid admin key" }, { status: 401 });
+  }
+
+  const imagekit = getImageKitInstance();
+  if (!imagekit) {
+    return NextResponse.json({ error: "ImageKit credentials are not configured" }, { status: 500 });
+  }
+
+  const authParams = imagekit.getAuthenticationParameters();
+  return NextResponse.json({
+    ...authParams,
+    publicKey: process.env.IMAGEKIT_PUBLIC_KEY,
+    urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT,
+    folder: "/android-apps",
   });
 }
 
@@ -28,6 +68,28 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
+    const isVideo =
+      ALLOWED_VIDEO_TYPES.has(file.type) ||
+      /\.(mp4|webm|mov|m4v|ogv|ogg)$/i.test(file.name);
+    const isImage =
+      file.type.startsWith("image/") ||
+      /\.(png|jpe?g|webp|gif|svg|avif)$/i.test(file.name);
+
+    if (!isVideo && !isImage) {
+      return NextResponse.json(
+        { error: "Unsupported file type. Upload an image (PNG, JPG, WebP, SVG) or video (MP4, WebM, MOV)." },
+        { status: 400 }
+      );
+    }
+
+    const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+    if (file.size > maxBytes) {
+      return NextResponse.json(
+        { error: `File exceeds maximum allowed size (${isVideo ? "100 MB" : "15 MB"}).` },
+        { status: 413 }
+      );
+    }
+
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
@@ -35,12 +97,15 @@ export async function POST(req: Request) {
       file: buffer,
       fileName: file.name.replace(/[^a-zA-Z0-9.-]/g, "_"),
       folder: "/android-apps",
+      useUniqueFileName: true,
     });
 
     return NextResponse.json({
       url: uploadResponse.url,
       fileId: uploadResponse.fileId,
       name: uploadResponse.name,
+      fileType: isVideo ? "video" : "image",
+      size: file.size,
     });
   } catch (error: any) {
     console.error("ImageKit upload error:", error);

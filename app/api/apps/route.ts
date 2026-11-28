@@ -140,6 +140,7 @@ export async function POST(req: NextRequest) {
       badge,
       logoUrl,
       bannerUrl,
+      promoVideoUrl,
       githubUrl,
       screenshots,
     } = body;
@@ -181,6 +182,7 @@ export async function POST(req: NextRequest) {
       badge: badge || 'Kotlin + Compose',
       logoUrl: logoUrl || '',
       bannerUrl: bannerUrl || '',
+      promoVideoUrl: typeof promoVideoUrl === 'string' ? promoVideoUrl.trim() : '',
       githubUrl: githubUrl || '',
       techStack: techStackArray,
       downloadUrl: formatDownloadUrl(downloadUrl),
@@ -274,6 +276,7 @@ export async function PUT(req: NextRequest) {
       badge,
       logoUrl,
       bannerUrl,
+      promoVideoUrl,
       githubUrl,
       screenshots,
     } = body;
@@ -317,6 +320,7 @@ export async function PUT(req: NextRequest) {
       badge: badge || 'Kotlin + Compose',
       logoUrl: logoUrl || '',
       bannerUrl: bannerUrl || '',
+      promoVideoUrl: typeof promoVideoUrl === 'string' ? promoVideoUrl.trim() : '',
       githubUrl: githubUrl || '',
       techStack: techStackArray,
       downloadUrl: formatDownloadUrl(downloadUrl),

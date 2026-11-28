@@ -24,8 +24,12 @@ CREATE TABLE IF NOT EXISTS apps (
   "isCustom" boolean DEFAULT true,
   "logoUrl" text,
   "bannerUrl" text,
+  "promoVideoUrl" text,
   "createdAt" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
 );
+
+-- Migration helper for existing databases:
+-- ALTER TABLE apps ADD COLUMN IF NOT EXISTS "promoVideoUrl" text;
 
 CREATE TABLE IF NOT EXISTS reviews (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,

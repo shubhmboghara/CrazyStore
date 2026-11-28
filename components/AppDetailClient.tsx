@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { AndroidApp } from '@/lib/appsData';
-import { formatDownloadUrl, normalizeAppRecord, mergeAppWithDefaults } from '@/lib/appUtils';
+import { formatDownloadUrl, normalizeAppRecord, mergeAppWithDefaults, getPromoVideoInfo } from '@/lib/appUtils';
 import { StarRating } from '@/components/StarRating';
 import { ReviewForm } from '@/components/ReviewForm';
 import { ReviewsList, ReviewItem } from '@/components/ReviewsList';
@@ -43,6 +43,7 @@ import {
   Boxes,
   QrCode,
   FileCheck,
+  Film,
 } from 'lucide-react';
 
 function AppLogoImage({
@@ -108,6 +109,19 @@ export function AppDetailClient({ initialApp }: AppDetailClientProps) {
 
   // Advanced App Store Feature Modals & Utilities
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const [isPromoModalOpen, setIsPromoModalOpen] = useState(false);
+  const promoDialogRef = useRef<HTMLDialogElement>(null);
+  const promoVideoInfo = useMemo(() => getPromoVideoInfo(appData.promoVideoUrl), [appData.promoVideoUrl]);
+
+  useEffect(() => {
+    const dlg = promoDialogRef.current;
+    if (!dlg) return;
+    if (isPromoModalOpen) {
+      if (!dlg.open) dlg.showModal();
+    } else if (dlg.open) {
+      dlg.close();
+    }
+  }, [isPromoModalOpen]);
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const hash = window.location.hash.toLowerCase();
@@ -555,6 +569,19 @@ export function AppDetailClient({ initialApp }: AppDetailClientProps) {
                   )}
                 </a>
 
+                {promoVideoInfo.type !== 'none' && (
+                  <button
+                    type="button"
+                    onClick={() => setIsPromoModalOpen(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-purple-300 hover:text-white border border-purple-800/50 text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap"
+                    title="Watch promotional video"
+                    aria-label={`Watch ${appData.name} promotional video`}
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current text-purple-400" />
+                    <span>Watch Promo</span>
+                  </button>
+                )}
+
                 {appData.githubUrl && (
                   <a
                     href={appData.githubUrl}
@@ -603,14 +630,18 @@ export function AppDetailClient({ initialApp }: AppDetailClientProps) {
           </div>
         </section>
 
-        {/* Screenshots & Visuals Showcase */}
-        {validPreviews.length > 0 && (
+        {/* Screenshots & Promotional Video Showcase */}
+        {(validPreviews.length > 0 || promoVideoInfo.type !== 'none') && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 sm:mt-8">
             <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xl relative overflow-hidden backdrop-blur-xs">
               <div className="relative z-10">
                 <ScreenshotsSimpleGallery
                   screenshots={validPreviews}
                   onOpenLightbox={(idx) => setLightboxIndex(idx)}
+                  promoVideoUrl={appData.promoVideoUrl}
+                  appName={appData.name}
+                  bannerUrl={appData.bannerUrl}
+                  onOpenPromoModal={() => setIsPromoModalOpen(true)}
                 />
               </div>
 
@@ -854,7 +885,20 @@ export function AppDetailClient({ initialApp }: AppDetailClientProps) {
                     Android Architecture & Stack
                   </h3>
 
-                  {appData.githubUrl && (
+                  {promoVideoInfo.type !== 'none' && (
+                  <button
+                    type="button"
+                    onClick={() => setIsPromoModalOpen(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-purple-300 hover:text-white border border-purple-800/50 text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap"
+                    title="Watch promotional video"
+                    aria-label={`Watch ${appData.name} promotional video`}
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current text-purple-400" />
+                    <span>Watch Promo</span>
+                  </button>
+                )}
+
+                {appData.githubUrl && (
                     <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md">
                       <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-zinc-900 text-white">
@@ -1138,6 +1182,57 @@ export function AppDetailClient({ initialApp }: AppDetailClientProps) {
         </div>
       </main>
       <Footer />
+
+      {/* Promotional Video Cinema Modal */}
+      {isPromoModalOpen && promoVideoInfo.type !== 'none' && (
+        <dialog
+          ref={promoDialogRef}
+          aria-modal="true"
+          aria-label={`${appData.name} Promotional Video`}
+          onClose={() => setIsPromoModalOpen(false)}
+          onClick={(e) => {
+            if (e.target === promoDialogRef.current) setIsPromoModalOpen(false);
+          }}
+          className="fixed inset-0 z-[100] m-auto w-[95vw] max-w-5xl rounded-2xl sm:rounded-3xl bg-zinc-950 border border-zinc-800 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/90 backdrop:backdrop-blur-md overflow-hidden"
+        >
+          <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-zinc-800 bg-zinc-900/80">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Film className="w-4 h-4 text-purple-400 shrink-0" />
+              <span className="font-bold text-sm sm:text-base truncate">
+                {appData.name} — Promotional Video
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsPromoModalOpen(false)}
+              className="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+              aria-label="Close promotional video"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="aspect-video w-full bg-black flex items-center justify-center">
+            {promoVideoInfo.type === 'youtube' ? (
+              <iframe
+                src={promoVideoInfo.embedUrl}
+                title={`${appData.name} Promotional Video`}
+                className="w-full h-full border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            ) : (
+              <video
+                src={promoVideoInfo.src}
+                poster={appData.bannerUrl || undefined}
+                controls
+                autoPlay
+                playsInline
+                className="w-full h-full object-contain bg-black"
+              />
+            )}
+          </div>
+        </dialog>
+      )}
 
       {/* Advanced Feature Modals */}
       <DownloadQrModal
