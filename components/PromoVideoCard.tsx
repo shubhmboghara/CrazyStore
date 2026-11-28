@@ -27,7 +27,7 @@ export function PromoVideoCard({
   return (
     <div className="flex flex-col items-center shrink-0 snap-center group">
       <div
-        className="relative shrink-0 h-[340px] xs:h-[370px] sm:h-[400px] md:h-[430px] w-[270px] xs:w-[330px] sm:w-[460px] md:w-[560px] rounded-2xl sm:rounded-3xl overflow-hidden border border-zinc-800/90 hover:border-purple-500/80 bg-zinc-950 shadow-xl hover:shadow-2xl hover:shadow-purple-950/50 transition-all duration-300 flex items-center justify-center"
+        className="relative shrink-0 h-[280px] xs:h-[310px] sm:h-[340px] md:h-[380px] aspect-video max-w-[85vw] rounded-xl sm:rounded-2xl overflow-hidden border border-zinc-800/90 hover:border-purple-500/80 bg-zinc-950 shadow-lg hover:shadow-2xl hover:shadow-purple-950/40 transition-all duration-300 flex items-center justify-center"
       >
         {/* Subtle Outer Bezel Rim */}
         <div className="absolute inset-0 pointer-events-none rounded-2xl sm:rounded-3xl ring-1 ring-inset ring-white/10 z-20" />

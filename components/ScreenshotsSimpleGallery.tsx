@@ -73,8 +73,8 @@ function SimpleScreenshotCard({
   const currentSrc = candidates[candidateIdx] || fallbackPngs[idx % fallbackPngs.length];
 
   return (
-    <div className="flex flex-col items-center shrink-0 snap-center group">
-      {/* Device Frame with Pristine Uncropped Screenshot */}
+    <div className="flex flex-col items-center shrink-0 snap-start group">
+      {/* Play Store-style Edge-to-Edge Screenshot Card (adapts to portrait or landscape naturally) */}
       <div
         onClick={onOpen}
         onKeyDown={(e) => {
@@ -86,10 +86,10 @@ function SimpleScreenshotCard({
         role="button"
         tabIndex={0}
         aria-label={`View screenshot ${idx + 1} of ${total}: ${screenshot.title || 'App Preview'}`}
-        className="relative shrink-0 h-[340px] xs:h-[370px] sm:h-[400px] md:h-[430px] aspect-[9/19.5] rounded-2xl sm:rounded-3xl overflow-hidden border border-zinc-800/90 hover:border-purple-500/80 bg-zinc-950 shadow-xl hover:shadow-2xl hover:shadow-purple-950/50 transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 active:scale-[0.98] flex items-center justify-center p-1 sm:p-1.5 group-hover:-translate-y-1"
+        className="relative shrink-0 h-[280px] xs:h-[310px] sm:h-[340px] md:h-[380px] w-auto max-w-[85vw] rounded-xl sm:rounded-2xl overflow-hidden border border-zinc-800/80 hover:border-purple-500/80 bg-zinc-950 shadow-lg hover:shadow-2xl hover:shadow-purple-950/40 transition-all duration-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 active:scale-[0.98] flex items-center justify-center group-hover:-translate-y-0.5"
       >
-        {/* Subtle Outer Bezel Rim */}
-        <div className="absolute inset-0 pointer-events-none rounded-2xl sm:rounded-3xl ring-1 ring-inset ring-white/10 z-10" />
+        {/* Subtle Outer Rim */}
+        <div className="absolute inset-0 pointer-events-none rounded-xl sm:rounded-2xl ring-1 ring-inset ring-white/10 z-10" />
 
         {/* Top Right Expand Icon Button (Revealed on hover) */}
         <div className="absolute top-2.5 right-2.5 z-20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200">
@@ -98,14 +98,14 @@ function SimpleScreenshotCard({
           </div>
         </div>
 
-        {/* Screenshot Image - 100% visible, natural contain fit, zero cropping */}
+        {/* Screenshot Image - Edge-to-edge Play Store framing, natural aspect ratio */}
         {!hasError ? (
           <img
             src={currentSrc}
             alt={screenshot.title || `Screenshot ${idx + 1}`}
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-contain rounded-xl sm:rounded-2xl select-none group-hover:scale-[1.01] transition-transform duration-300"
+            className="h-full w-auto max-w-full object-contain select-none group-hover:scale-[1.015] transition-transform duration-300"
             onError={() => {
               if (candidateIdx + 1 < candidates.length) {
                 setCandidateIdx((prev) => prev + 1);
@@ -115,7 +115,7 @@ function SimpleScreenshotCard({
             }}
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-zinc-900 text-zinc-500 text-center rounded-xl">
+          <div className="h-full aspect-[9/16] flex flex-col items-center justify-center p-4 bg-zinc-900 text-zinc-500 text-center">
             <Smartphone className="w-8 h-8 text-purple-400 mb-2" />
             <span className="text-xs font-bold text-zinc-300">{screenshot.title || `Screen ${idx + 1}`}</span>
             <span className="text-[10px] text-zinc-500 mt-1">Tap to inspect</span>
@@ -207,13 +207,11 @@ export function ScreenshotsSimpleGallery({
           </button>
         )}
 
-        {/* Horizontal Scroll Track */}
+        {/* Horizontal Scroll Track - Play Store left-to-right flow */}
         <div
           ref={scrollContainerRef}
           onScroll={handleScroll}
-          className={`flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory py-2 px-1 sm:px-3 hide-scrollbar [scrollbar-width:none] touch-pan-x ${
-            hasPromoVideo ? 'justify-start' : 'justify-start md:justify-center'
-          }`}
+          className="flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory py-1.5 px-1 sm:px-2 hide-scrollbar [scrollbar-width:none] touch-pan-x justify-start"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {hasPromoVideo && (

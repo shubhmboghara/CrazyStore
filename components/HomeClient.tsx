@@ -900,6 +900,36 @@ export function HomeClient({
                         <HighlightedText text={app.tagline || app.shortDescription} query={searchQuery} />
                       </p>
 
+                      {/* Play Store-Style Screenshot Preview Strip */}
+                      {(() => {
+                        const previewUrls = (app.screenshots || [])
+                          .map((s: any) => (typeof s === 'string' ? s : s?.imageUrl || s?.url || ''))
+                          .filter((u: string) => Boolean(u && u.trim()))
+                          .slice(0, 3);
+                        if (previewUrls.length === 0) return null;
+                        return (
+                          <div className="grid grid-cols-3 gap-2 mb-4 relative z-10">
+                            {previewUrls.map((src: string, sIdx: number) => (
+                              <div
+                                key={`${app.slug}-preview-${sIdx}`}
+                                className="relative h-28 sm:h-32 rounded-xl overflow-hidden bg-zinc-950 border border-zinc-800/80 ring-1 ring-inset ring-white/5"
+                              >
+                                <img
+                                  src={src}
+                                  alt={`${app.name} preview ${sIdx + 1}`}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                                  onError={(e) => {
+                                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                                  }}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })()}
+
                       {/* Tech Stack Preview with match highlights */}
                       {app.techStack && app.techStack.length > 0 && (
                         <div className="flex flex-wrap gap-1 mb-4">
